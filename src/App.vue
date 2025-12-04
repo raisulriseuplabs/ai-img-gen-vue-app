@@ -42,6 +42,226 @@
       ></div>
     </header>
 
+    <!-- Upload Loader Overlay -->
+    <div
+      v-if="uploading"
+      class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+    >
+      <div
+        class="bg-white rounded-2xl p-8 max-w-md mx-4 text-center shadow-2xl"
+      >
+        <div class="mb-6">
+          <div class="relative mx-auto w-16 h-16">
+            <div
+              class="animate-spin rounded-full h-16 w-16 border-4 border-gray-200"
+            ></div>
+            <div
+              class="animate-spin rounded-full h-16 w-16 border-4 border-teal-600 border-t-transparent absolute top-0 left-0"
+            ></div>
+          </div>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800 mb-2">Uploading Dataset</h3>
+        <p class="text-gray-600 mb-4">
+          Please wait while we process your ZIP file...
+        </p>
+        <div class="flex justify-center space-x-1">
+          <div class="w-2 h-2 bg-teal-600 rounded-full animate-bounce"></div>
+          <div
+            class="w-2 h-2 bg-teal-600 rounded-full animate-bounce"
+            style="animation-delay: 0.1s"
+          ></div>
+          <div
+            class="w-2 h-2 bg-teal-600 rounded-full animate-bounce"
+            style="animation-delay: 0.2s"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-gradient-to-b from-teal-50 to-white py-16">
+      <div class="max-w-4xl mx-auto px-4">
+        <h2 class="text-3xl font-bold text-gray-800 mb-8 text-center">
+          Upload Dataset and Train AI Models
+        </h2>
+
+        <!-- Upload Section -->
+        <div class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+          <div class="space-y-6">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-3">
+                Select Dataset (ZIP file)
+              </label>
+              <div class="flex flex-col sm:flex-row gap-4">
+                <input
+                  ref="fileInput"
+                  @change="handleDatasetFile"
+                  type="file"
+                  accept=".zip,application/zip,application/x-zip-compressed"
+                  class="flex-1 px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-teal-500 transition-colors cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"
+                />
+                <button
+                  @click="uploadDataset"
+                  :disabled="!selectedFile || uploading || uploadError"
+                  class="px-8 py-3 bg-gradient-to-r from-teal-600 to-cyan-600 text-white font-semibold rounded-lg shadow-lg hover:from-teal-700 hover:to-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center space-x-2"
+                >
+                  <svg
+                    v-if="uploading"
+                    class="animate-spin w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    ></path>
+                  </svg>
+                  <svg
+                    v-else
+                    class="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                    ></path>
+                  </svg>
+                  <span>{{
+                    uploading ? "Uploading..." : "Upload Dataset"
+                  }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Selected File Info -->
+            <div v-if="selectedFile" class="bg-gray-50 rounded-lg p-4">
+              <div class="flex items-center space-x-3">
+                <div
+                  class="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center"
+                >
+                  <svg
+                    class="w-6 h-6 text-teal-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    ></path>
+                  </svg>
+                </div>
+                <div>
+                  <p class="font-medium text-gray-900">
+                    {{ selectedFile.name }}
+                  </p>
+                  <p class="text-sm text-gray-500">
+                    {{ formatFileSize(selectedFile.size) }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- API Response Section -->
+        <div
+          v-if="uploadResponse || uploadError"
+          class="bg-white rounded-2xl shadow-xl p-8"
+        >
+          <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+            <svg
+              class="w-6 h-6 mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              ></path>
+            </svg>
+            Upload Response
+          </h3>
+
+          <!-- Success Response -->
+          <div
+            v-if="uploadResponse"
+            class="bg-green-50 border border-green-200 rounded-lg p-4"
+          >
+            <div class="flex items-start space-x-3">
+              <div
+                class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0"
+              >
+                <svg
+                  class="w-5 h-5 text-green-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M5 13l4 4L19 7"
+                  ></path>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h4 class="font-semibold text-green-800 mb-2">
+                  Upload Successful!
+                </h4>
+                <pre
+                  class="bg-white border rounded p-3 text-sm overflow-x-auto text-gray-800"
+                  >{{ JSON.stringify(uploadResponse, null, 2) }}</pre
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- Error Response -->
+          <div
+            v-if="uploadError"
+            class="bg-red-50 border border-red-200 rounded-lg p-4"
+          >
+            <div class="flex items-start space-x-3">
+              <div
+                class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0"
+              >
+                <svg
+                  class="w-5 h-5 text-red-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                  ></path>
+                </svg>
+              </div>
+              <div class="flex-1">
+                <h4 class="font-semibold text-red-800 mb-2">Upload Failed</h4>
+                <p class="text-red-700">{{ uploadError }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="relative -mt-8 px-4">
       <!-- Generated Images Section -->
       <div v-if="images.length > 0 || generating" class="mb-16">
@@ -302,6 +522,7 @@
     <!-- Generate Form Section -->
     <div class="bg-gradient-to-b from-gray-50 to-white py-16">
       <Generate
+        :api-base-url="apiBaseUrl"
         @generated="handleGeneratedResponse"
         @generating="updateGenerating"
       />
@@ -313,12 +534,22 @@
 import { ref } from "vue";
 import Generate from "./Generate.vue";
 
+// const apiBaseUrl = "https://dev-backend.cloudcouture.co/api/v1";
+const apiBaseUrl = "http://localhost:3030/api/v1";
+
 const images = ref([]);
 const designId = ref(null);
 const designHistoryId = ref(null);
 const designVersion = ref(null);
 
 const generating = ref(false);
+
+// Dataset upload states
+const selectedFile = ref(null);
+const uploading = ref(false);
+const uploadResponse = ref(null);
+const uploadError = ref(null);
+const fileInput = ref(null);
 
 const updateGenerating = (isGenerating) => {
   generating.value = isGenerating;
@@ -342,10 +573,15 @@ const handleGeneratedResponse = async (response) => {
   console.log(response);
 };
 
-async function fetchImages() {
+async function fetchDesigns() {
   const response = await fetch(
-    "http://localhost:3030/api/v1/designs/stream-test"
+    `${apiBaseUrl}/designs/list?startDate=2025-12-01&endDate=2025-12-02`
   );
+}
+fetchDesigns();
+
+async function fetchImages() {
+  const response = await fetch(`${apiBaseUrl}/designs/stream-test`);
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -383,6 +619,97 @@ async function fetchImages() {
     buffer = parts[parts.length - 1];
   }
 }
+
+const handleDatasetFile = (event) => {
+  const file = event.target.files[0];
+
+  if (!file) {
+    selectedFile.value = null;
+    return;
+  }
+
+  // Comprehensive ZIP file validation
+  const validMimeTypes = [
+    "application/zip",
+    "application/x-zip-compressed",
+    "multipart/x-zip",
+  ];
+  const validExtensions = [".zip"];
+  const fileName = file.name.toLowerCase();
+  const fileExtension = fileName.substring(fileName.lastIndexOf("."));
+
+  const isValidMimeType =
+    validMimeTypes.includes(file.type) || file.type === "";
+  const isValidExtension = validExtensions.includes(fileExtension);
+
+  if (isValidMimeType && isValidExtension) {
+    selectedFile.value = file;
+    uploadResponse.value = null;
+    uploadError.value = null;
+  } else {
+    uploadError.value = `Invalid file format. Please select a valid ZIP file. Selected file: ${
+      file.name
+    } (${file.type || "unknown type"})`;
+    selectedFile.value = null;
+    event.target.value = "";
+  }
+};
+
+const uploadDataset = async () => {
+  if (!selectedFile.value) {
+    uploadError.value = "Please select a ZIP file first.";
+    return;
+  }
+
+  // Additional validation before upload
+  const maxSize = 100 * 1024 * 1024; // 100MB limit
+  if (selectedFile.value.size > maxSize) {
+    uploadError.value = `File size too large. Maximum allowed size is 100MB. Your file is ${formatFileSize(
+      selectedFile.value.size
+    )}.`;
+    return;
+  }
+
+  uploading.value = true;
+  uploadResponse.value = null;
+  uploadError.value = null;
+
+  try {
+    const formData = new FormData();
+    formData.append("file", selectedFile.value);
+
+    const response = await fetch(`${apiBaseUrl}/datasets/upload`, {
+      method: "POST",
+      body: formData,
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+      uploadResponse.value = result;
+      // Clear the file input after successful upload
+      if (fileInput.value) {
+        fileInput.value.value = "";
+      }
+      selectedFile.value = null;
+    } else {
+      uploadError.value = result.message || "Upload failed. Please try again.";
+    }
+  } catch (error) {
+    console.error("Upload error:", error);
+    uploadError.value = "Network error: " + error.message;
+  } finally {
+    uploading.value = false;
+  }
+};
+
+const formatFileSize = (bytes) => {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+};
 
 // fetchImages();
 </script>

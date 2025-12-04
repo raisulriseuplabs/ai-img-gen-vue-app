@@ -661,7 +661,14 @@
 <script setup>
 import { ref, onMounted } from "vue";
 
-const emit = defineEmits(["generated"]);
+const props = defineProps({
+  apiBaseUrl: {
+    type: String,
+    required: true,
+  },
+});
+
+const emit = defineEmits(["generated", "generating"]);
 
 const activeTab = ref("generate");
 const fabrics = ref([]);
@@ -695,7 +702,7 @@ const form = ref({
 
 async function fetchFabrics() {
   try {
-    const res = await fetch("http://localhost:3030/api/v1/designs/fabrics");
+    const res = await fetch(`${props.apiBaseUrl}/designs/fabrics`);
     const data = await res.json();
     fabrics.value = data?.data;
   } catch (error) {
@@ -705,7 +712,7 @@ async function fetchFabrics() {
 
 async function fetchPatterns() {
   try {
-    const res = await fetch("http://localhost:3030/api/v1/designs/patterns");
+    const res = await fetch(`${props.apiBaseUrl}/designs/patterns`);
     const data = await res.json();
     patterns.value = data?.data;
   } catch (error) {
@@ -752,7 +759,7 @@ async function submitForm() {
     }
   });
   try {
-    const res = await fetch("http://localhost:3030/api/v1/designs/generate", {
+    const res = await fetch(`${props.apiBaseUrl}/designs/generate`, {
       method: "POST",
       body: payload,
     });
